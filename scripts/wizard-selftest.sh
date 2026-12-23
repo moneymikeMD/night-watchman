@@ -57,7 +57,7 @@ else
 $OUT"
 fi
 
-if printf '%s' "$OUT" | grep -qF "$SECRET"; then
+if grep -qF "$SECRET" <<<"$OUT"; then
     bad "test2: planted secret appeared in combined stdout+stderr"
 else
     ok "test2: planted secret never appears in combined output"
@@ -83,9 +83,9 @@ OUT2=$(printf '\nclient-id-value\n%s\n' "$SECRET" \
       /bin/bash "$ROOT/templates/wizard-stages.sh" 2>&1)
 set -e
 
-if printf '%s' "$OUT2" | grep -qF "$SECRET"; then
+if grep -qF "$SECRET" <<<"$OUT2"; then
     bad "test5: planted secret appeared in output when the sink command (op) is missing"
-elif printf '%s' "$OUT2" | grep -qi 'still to do by hand'; then
+elif grep -qi 'still to do by hand' <<<"$OUT2"; then
     ok "test5: missing sink command is reported as owed, never as a leaked secret"
 else
     bad "test5: expected a 'still to do by hand' note when op is unavailable:

@@ -84,7 +84,7 @@ fi
 # NWM-119: the appended row also carries the orchestrator model/effort and
 # the orchestrator/worker split, read from the transcript, not typed by hand.
 ROW1="$(grep "sess-c" "$LEDGER1" 2>/dev/null | tail -1)"
-if printf '%s\n' "$ROW1" | awk -F'\t' '{ print $6"\t"$7 }' | grep -qF "$(printf 'claude-sonnet-5\tmedium')"; then
+if grep -qF "$(printf 'claude-sonnet-5\tmedium')" < <(awk -F'\t' '{ print $6"\t"$7 }' <<<"$ROW1"); then
     pass "test1: ledger row carries orchestrator_model/orchestrator_effort from the transcript"
 else
     fail "test1: expected orchestrator_model/effort columns claude-sonnet-5/medium (got: $ROW1)"
@@ -141,7 +141,7 @@ run_hook "$STDIN1" "$LEDGER3" 2>/dev/null # sanity: real root still works
 OUT6="$(NW_COST_PROJECT_SLUG="-Users-fixture-repoC" NW_COST_PROJECTS_DIR="$FIXTURES/projects" NW_COST_LEDGER="$LEDGER3" bash "$FAKE_ROOT/hooks/session-cost.sh" <<<"$STDIN1" 2>&1)"
 STATUS6=$?
 if [ "$STATUS6" -eq 0 ]; then pass "test6: exit 0 when the scanner is missing"; else fail "test6: exit 0 when the scanner is missing (got $STATUS6)"; fi
-if echo "$OUT6" | grep -q "scanner not found"; then
+if grep -q "scanner not found" <<<"$OUT6"; then
     pass "test6: warns on stderr when the scanner is missing"
 else
     fail "test6: expected a 'scanner not found' warning (got: $OUT6)"

@@ -172,7 +172,7 @@ cp "$HERE/../../lib/kit.sh" "$HERE/../../lib/config.sh" "$HERE/../../lib/provide
 chmod +x "$FAKEROOT/providers/lib/provider.sh"
 cp "$IMPORT_SH" "$FAKEROOT/providers/tracker/jira/jira-import.sh"
 chmod +x "$FAKEROOT/providers/tracker/jira/jira-import.sh"
-cp -r "$HERE/lib" "$FAKEROOT/providers/tracker/jira/lib"
+cp -R "$HERE/lib" "$FAKEROOT/providers/tracker/jira/lib"
 
 cat > "$FAKEROOT/providers/tracker/fake/provider.sh" <<'FAKEEOF'
 #!/bin/bash

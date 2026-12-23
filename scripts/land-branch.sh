@@ -241,7 +241,7 @@ jira_closing_readback() {
     CLOSING_READBACK_MSG=""
     while :; do
         if body=$(jira_read "/issue/$TICKET_ID/comment?maxResults=100&orderBy=-created"); then
-            printf '%s' "$body" | grep -Fq "$mark" && return 0
+            grep -Fq "$mark" <<<"$body" && return 0
             CLOSING_READBACK_MSG="attempt $n: the GET succeeded but the comment list did not carry '$mark' yet"
         else
             CLOSING_READBACK_MSG="attempt $n: GET /issue/$TICKET_ID/comment failed. jira-api said:
@@ -377,9 +377,9 @@ $CLOSING_TEXT"
         else
             ALREADY_DONE=0
             fm_top=$(awk '/^---$/{c++; if (c==2) exit} {print}' "$TICKET_FILE")
-            printf '%s\n' "$fm_top" | grep -q '^outcome:' \
+            grep -q '^outcome:' <<<"$fm_top" \
                 || lc_fail 1 "$TICKET_FILE has no 'outcome:' field in its frontmatter to rewrite — merge reverted, nothing pushed"
-            printf '%s\n' "$fm_top" | grep -q '^updated:' \
+            grep -q '^updated:' <<<"$fm_top" \
                 || lc_fail 1 "$TICKET_FILE has no 'updated:' field in its frontmatter to rewrite — merge reverted, nothing pushed"
         fi
     fi
@@ -1104,7 +1104,7 @@ MAIN_WORKTREE=$(printf '%s\n' "$WT_PORCELAIN" | awk '/^worktree /{sub(/^worktree
 [ -n "$MAIN_WORKTREE" ] || stop2 "could not determine the main worktree from 'git worktree list'"
 LAND_WORKTREE="$(dirname "$MAIN_WORKTREE")/$(basename "$MAIN_WORKTREE")-land"
 LAND_EXISTS=0
-printf '%s\n' "$WT_PORCELAIN" | grep -qxF "worktree $LAND_WORKTREE" && LAND_EXISTS=1
+grep -qxF "worktree $LAND_WORKTREE" <<<"$WT_PORCELAIN" && LAND_EXISTS=1
 
 BRANCH_WT=$(printf '%s\n' "$WT_PORCELAIN" | awk -v b="refs/heads/$BRANCH" '
     /^worktree / { path=$0; sub(/^worktree /,"",path) }
@@ -1153,7 +1153,7 @@ if [ "$ALREADY_MERGED" = 1 ]; then
             git merge-base --is-ancestor "$sha" "origin/$TARGET_BRANCH" 2>/dev/null || return 1
             changed=$(git diff --name-only "$sha" "$BRANCH" 2>/dev/null) || return 1
             [ -n "$changed" ] || return 0
-            printf '%s\n' "$changed" | grep -qxF -f "$PATHS_FILE" && return 1
+            grep -qxF -f "$PATHS_FILE" <<<"$changed" && return 1
             return 0
         }
 
@@ -1165,7 +1165,7 @@ if [ "$ALREADY_MERGED" = 1 ]; then
         else
             # A subject naming the ticket is a CANDIDATE, never the answer.
             for cand in $(git log --format='%H' -n 50 "origin/$TARGET_BRANCH" 2>/dev/null); do
-                git log --format='%s' -n 1 "$cand" 2>/dev/null | grep -qiF "$TICKET_ID" || continue
+                grep -qiF "$TICKET_ID" < <(git log --format='%s' -n 1 "$cand" 2>/dev/null) || continue
                 if landing_holds "$cand"; then LANDED_SHA="$cand"; break; fi
             done
             [ -n "$LANDED_SHA" ] || stop2 "--already-merged: no commit in the last 50 on origin/$TARGET_BRANCH both names $TICKET_ID and carries '$BRANCH''s content. Pass --merged-as <sha> — find it with: git log origin/$TARGET_BRANCH --oneline | grep -i $TICKET_ID"
@@ -1208,9 +1208,9 @@ if [ "$TRACKER" = file ]; then
     if [ "$NO_COMPLETE" != 1 ] && [ "$ALREADY_DONE" != 1 ]; then
         # awk reads to EOF: exiting early SIGPIPEs git show on a large ticket.
         FM_TOP=$(git show "$TARGET_BRANCH:$TICKET_FILE" 2>/dev/null | awk '/^---$/{c++} c<2 {print}')
-        printf '%s\n' "$FM_TOP" | grep -q '^outcome:' \
+        grep -q '^outcome:' <<<"$FM_TOP" \
             || stop2 "$TICKET_FILE has no 'outcome:' field in its frontmatter to rewrite"
-        printf '%s\n' "$FM_TOP" | grep -q '^updated:' \
+        grep -q '^updated:' <<<"$FM_TOP" \
             || stop2 "$TICKET_FILE has no 'updated:' field in its frontmatter to rewrite"
     fi
 else

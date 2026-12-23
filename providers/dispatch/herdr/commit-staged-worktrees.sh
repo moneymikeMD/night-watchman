@@ -235,7 +235,7 @@ $(printf '%s\n' "$STAGED_LIST" | sed 's/^/    /')"
     # not folded into the commit, and re-stage it if the commit then fails, so
     # a failed run leaves the index exactly as found.
     UNSTAGED_MSG=0
-    if printf '%s\n' "$STAGED_LIST" | grep -qx '\.commit-msg\.txt'; then
+    if grep -qx '\.commit-msg\.txt' <<<"$STAGED_LIST"; then
         git -C "$path" reset -q -- .commit-msg.txt 2>/dev/null || true
         UNSTAGED_MSG=1
     fi

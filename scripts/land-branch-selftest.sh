@@ -642,7 +642,7 @@ else
     AWAIT_SHA=$(git -C "$BARE" log --format=%H --grep '^PROJ-1: awaiting deployment$' main | head -1)
     AWAIT_FILES=$(git -C "$BARE" show --name-status --format= -M "$AWAIT_SHA" | tr '\t' ' ')
     if [ "$AWAIT_FILES" != "R100 issues/in-progress/PROJ-1.md issues/awaiting-deployment/PROJ-1.md" ] \
-        && ! printf '%s\n' "$AWAIT_FILES" | grep -qE '^R[0-9]+ issues/in-progress/PROJ-1\.md issues/awaiting-deployment/PROJ-1\.md$'; then
+        && ! grep -qE '^R[0-9]+ issues/in-progress/PROJ-1\.md issues/awaiting-deployment/PROJ-1\.md$' <<<"$AWAIT_FILES"; then
         bad "test13: the awaiting-deployment commit is not exactly one rename of the ticket:
 $AWAIT_FILES"
     elif [ "$(printf '%s\n' "$AWAIT_FILES" | wc -l | tr -d ' ')" != "1" ]; then
@@ -741,10 +741,10 @@ PUSHED_MSGS=$(git -C "$BARE" log --format=%B main 2>/dev/null) || PUSHED_MSGS=""
 if [ "$RC" -ne 0 ]; then
     bad "test17 (trailer vars set): land-branch.sh exited $RC:
 $(tail -5 "$WORK/t17.out")"
-elif ! printf '%s' "$PUSHED_MSGS" | grep -q "PROJ-1: complete"; then
+elif ! grep -q "PROJ-1: complete" <<<"$PUSHED_MSGS"; then
     # An absence check against a history without the landing is vacuous.
     bad "test17: the pushed history has no completion commit — absence check would be vacuous"
-elif printf '%s' "$PUSHED_MSGS" | grep -q "Co-Authored-By:\|Claude-Session:"; then
+elif grep -q "Co-Authored-By:\|Claude-Session:" <<<"$PUSHED_MSGS"; then
     bad "test17: a pushed commit carries a trailer from the removed env vars:
 $PUSHED_MSGS"
 elif grep -q "LAND_BRANCH_COAUTHOR\|LAND_BRANCH_SESSION\|Co-Authored-By\|Claude-Session" "$LAND_BRANCH"; then
@@ -1125,7 +1125,9 @@ if [ "$RC" -ne 0 ]; then
 $(tail -10 "$WORK/t31.out")"
 elif [ -e "$WT31" ]; then
     bad "test31: worktree '$WT31' still on disk after the landing"
-elif git -C "$REPO" worktree list --porcelain | grep -qxF "worktree $WT31"; then
+elif ! WT31_LIST=$(git -C "$REPO" worktree list --porcelain); then
+    bad "test31: could not list the worktrees — the registration check would be vacuous"
+elif grep -qxF "worktree $WT31" <<<"$WT31_LIST"; then
     bad "test31: worktree '$WT31' still registered after the landing:
 $(git -C "$REPO" worktree list)"
 elif git -C "$REPO" rev-parse --verify --quiet refs/heads/work >/dev/null; then
@@ -1323,7 +1325,7 @@ elif [ -e "$LANDDIR" ]; then
 elif grep -q "^Plan:" "$WORK/t37.out"; then
     bad "test37: a Plan was printed before the refusal — this is not the wrapper's pre-lock check, something downstream (e.g. land-core.sh) caught it instead:
 $(cat "$WORK/t37.out")"
-elif ! sed -n '/^Error:/,$p' "$WORK/t37.out" | grep -q "closing-state.md"; then
+elif ! grep -q "closing-state.md" < <(sed -n '/^Error:/,$p' "$WORK/t37.out"); then
     bad "test37: the refusal message does not name closing-state.md:
 $(tail -8 "$WORK/t37.out")"
 else

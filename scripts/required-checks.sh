@@ -183,7 +183,7 @@ fi
 [ -n "$CONTEXTS" ] || die "no required checks discovered (source: $SOURCE)"
 
 if [ -n "$ONLY" ]; then
-    printf '%s\n' "$CONTEXTS" | grep -qxF "$ONLY" \
+    grep -qxF "$ONLY" <<<"$CONTEXTS" \
       || die "--only $ONLY is not in the discovered set"
     CONTEXTS="$ONLY"
 fi
