@@ -77,9 +77,8 @@ auto-requests the owner's review on every PR.
 
 ## CI (`.github/workflows/ci.yml`)
 
-Seven jobs. `selftests` is a matrix of two legs. The **`macos-latest`** leg is the target — this repo targets bash 3.2, the `/bin/bash` macOS ships — and keeps the bare check name `selftests` the
-ruleset requires. The `ubuntu-latest` leg reports as `selftests (linux)`, is not ruleset-required, and catches bash 5 and GNU coreutils regressions (`stat -f` is filesystem status on GNU; `cd ""` is
-an error in bash 5). Its steps, in order:
+Eight jobs. `selftests` runs on Ubuntu, reports as `selftests (linux)`, the name the ruleset requires, and is what a pull request merges on: it catches bash 5 and GNU coreutils regressions (`stat -f`
+is filesystem status on GNU; `cd ""` is an error in bash 5). Its steps, in order:
 
 - **work-order dependency** — resolves work-order's newest `v1.*` tag *live* with `git ls-remote`, clones it, and requires `scripts/work-order-root.sh --issues-py` to find `reference/issues.py` there
   before anything else runs. No version literal to go stale here.
@@ -87,12 +86,20 @@ an error in bash 5). Its steps, in order:
   find it.
 - **shellcheck** — `hooks providers scripts`, `-e SC1091` (several scripts source a sibling through a runtime-resolved path shellcheck can't follow).
 - **kit.sh cleanup contract** — `scripts/kit-consumer-lint.sh`.
-- **selftests** — discovers every `*selftest*.sh` by `find` and runs it; a new selftest needs no workflow edit.
+- **selftests** — `scripts/run-selftests.py` discovers every `*selftest*.sh` and runs them in parallel; a new selftest needs no workflow edit.
 - **known-issues index is not drifted** — `known-issue.sh --root lint`, run out of the ai-toolkit checkout. `docs/known-issues.md` is **generated** from `docs/known-issues/*.md` frontmatter by
   `known-issue.sh reindex` (`add`/`remove`/`severity` call it too); never hand-edit the index.
 - **generated reference docs are not drifted** — `scripts/gen-reference-docs.sh --check` diffs against `docs/preview/website/src/content/docs/reference/`. Those `.mdx` pages are rendered from
   `agents/*.md`, `skills/*/SKILL.md`, script and hook header comments, `templates/night-watchman.config.toml`, `templates/ethos.md`, `docs/faq.md`, `docs/evidence.md` and `docs/cost.md` — never
   hand-edit a page there; edit the source and run `scripts/gen-reference-docs.sh` (no `--check`) to regenerate.
+
+**`selftests-macos`** runs the same dependencies and suites on `macos-latest`, only on a push to `main`. macOS is the target (bash 3.2, the `/bin/bash` it ships), covered in three places:
+
+- **Before a push from a Mac**, by a local `scripts/run-selftests.py`. `scripts/push-guard.sh`, armed once per clone with `--install`, is a pre-push hook that refuses commits touching `hooks/`,
+  `providers/` or `scripts/` until a full green run on a clean checkout is recorded for that content. It passes everything on Linux. Run the suites first, then push.
+- **After the merge**, by this job. A failure posts to Buzz, and so does a cancellation: GitHub cancels a job that gets no macOS runner in about 15 minutes, which means not run, never passed.
+  `gh run rerun <run-id> --failed` tries again.
+- **Before a release**, by `release-please.yml`, which starts from a successful CI run on `main` and tags a release only when CI on the release commit itself succeeded.
 
 The other six jobs run on Ubuntu:
 
@@ -102,10 +109,10 @@ The other six jobs run on Ubuntu:
 - **docs-site** — frozen `bun install` + `astro build` for `docs/preview/website`, catching a desynced lockfile before the real deploy does.
 - **agent-skill-lint** — ai-toolkit's `actions/agent-skill-lint@v1` over `agents/` and `skills/` (its rules are in that action's header). Agents kept whole are named, each with its reason,
   in `.agent-skill-lint.json`.
-- **notify-failure** — runs only when one of the jobs above failed, and posts the failure to Buzz.
+- **notify-failure** — runs only when one of the jobs above failed, or was cancelled on `main`, and posts it to Buzz.
 
-Only `selftests`, `docs-site` and `comment-lint` are in `protect_main-2`'s required-status-checks list; the other three run on every push and PR but aren't ruleset-required (they still gate a PR
-merged through the UI, since GitHub blocks on any check the PR shows as failing, required or not — they just don't independently block a bypassed push).
+Only `selftests (linux)`, `docs-site` and `comment-lint` are in `protect_main-2`'s required-status-checks list; the other three run on every push and PR but aren't ruleset-required (they still gate a
+PR merged through the UI, since GitHub blocks on any check the PR shows as failing, required or not — they just don't independently block a bypassed push).
 
 ## A selftest green is not a change exercised
 
@@ -148,6 +155,8 @@ scripts/ai-toolkit-root.sh --known-issue              # resolve the ai-toolkit d
 scripts/land-branch-selftest.sh [old-land-branch.sh] [issues.py]
 "$(scripts/ai-toolkit-root.sh --known-issue)" --root . add|reindex|remove <slug>
 "$(scripts/ai-toolkit-root.sh --decisions)" --root . add --title T --decision D --why W --cost C
+scripts/run-selftests.py                              # every selftest, in parallel; what the push guard asks for
+scripts/push-guard.sh --install                       # arm this clone's pre-push check (Mac)
 scripts/kit-consumer-lint.sh                          # kit.sh's cleanup contract
 scripts/gen-reference-docs.sh --check                 # CI's drift check
 scripts/gen-reference-docs.sh                         # regenerate after editing a source
