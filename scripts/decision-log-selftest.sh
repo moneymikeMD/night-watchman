@@ -142,8 +142,8 @@ if [ "$LINES_AFTER_DRY" -eq "$LINES_BEFORE_DRY" ]; then
 else
     bad "--dry-run should not change the file line count ($LINES_BEFORE_DRY -> $LINES_AFTER_DRY)"
 fi
-if printf '%s' "$DRY_OUT" | awk -F'\t' '{print NF}' | grep -q '^6$' \
-    && printf '%s' "$DRY_OUT" | grep -q 'land' && printf '%s' "$DRY_OUT" | grep -q 'test'; then
+if grep -q '^6$' < <(awk -F'\t' '{print NF}' <<<"$DRY_OUT") \
+    && grep -q 'land' <<<"$DRY_OUT" && grep -q 'test' <<<"$DRY_OUT"; then
     ok "--dry-run prints the 6-field row it would have appended"
 else
     bad "--dry-run output should be the would-be row (got: $DRY_OUT)"

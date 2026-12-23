@@ -32,19 +32,19 @@ run() { python3 "$SCAN" --projects-dir "$FIXTURES" --prices "$PRICES" "$@"; }
 
 # ---- test 1: --repo derives the right slug and only sees that repo's data.
 OUT=$(run --repo /Users/fixture/repoA --format tsv)
-if printf '%s\n' "$OUT" | grep -q "^sess-1	claude-haiku-4-5-20251001	1	20"; then
+if grep -q "^sess-1	claude-haiku-4-5-20251001	1	20" <<<"$OUT"; then
     ok "--repo slugifies the path and finds repoA's subagent turn"
 else
     bad "--repo did not find repoA's subagent turn (got: $OUT)"
 fi
-if printf '%s\n' "$OUT" | grep -q "sess-2"; then
+if grep -q "sess-2" <<<"$OUT"; then
     bad "--repo repoA leaked repoB's session into the report"
 else
     ok "--repo scopes to one repo, excluding sibling repoB"
 fi
 
 # ---- test 2: same-message-id dedupe keeps one turn, the last values seen.
-if printf '%s\n' "$OUT" | grep -q "^sess-1	claude-sonnet-5	2	250"; then
+if grep -q "^sess-1	claude-sonnet-5	2	250" <<<"$OUT"; then
     ok "duplicate message-id lines dedupe into one turn (last values win)"
 else
     bad "expected sess-1/claude-sonnet-5 to be 2 turns/250 tokens after dedupe (got: $OUT)"
@@ -52,7 +52,7 @@ fi
 
 # ---- test 3: --project-slug reaches repoB directly.
 OUT_B=$(run --project-slug=-Users-fixture-repoB --format tsv)
-if printf '%s\n' "$OUT_B" | grep -q "^sess-2	claude-opus-5	1	2000"; then
+if grep -q "^sess-2	claude-opus-5	1	2000" <<<"$OUT_B"; then
     ok "--project-slug reads repoB's transcript directly"
 else
     bad "expected repoB's turn via --project-slug (got: $OUT_B)"
@@ -60,7 +60,7 @@ fi
 
 # ---- test 4: --since excludes the earlier turn.
 OUT_SINCE=$(run --repo /Users/fixture/repoA --since 2026-09-02T00:00:00Z --format tsv)
-if printf '%s\n' "$OUT_SINCE" | grep -q "^TOTAL		1	50"; then
+if grep -q "^TOTAL		1	50" <<<"$OUT_SINCE"; then
     ok "--since filters out turns before the bound"
 else
     bad "expected only the 2026-09-05 turn after --since (got: $OUT_SINCE)"
@@ -92,12 +92,12 @@ fi
 # subagents/workflows/wf_*/agent-*.jsonl is two levels deeper than the
 # Agent-tool shape. Missing it under-counts silently: the scan completes and
 # the total is simply short, by more the wider the fan-out.
-if printf '%s\n' "$OUT" | grep -q "^sess-1	claude-opus-5	1	2000"; then
+if grep -q "^sess-1	claude-opus-5	1	2000" <<<"$OUT"; then
     ok "a Workflow-tool subagent under subagents/workflows/wf_*/ is counted"
 else
     bad "the wf_*/agent-*.jsonl turn was not counted (got: $OUT)"
 fi
-if printf '%s\n' "$OUT" | grep -q "^TOTAL		4	2270"; then
+if grep -q "^TOTAL		4	2270" <<<"$OUT"; then
     ok "the session TOTAL includes both subagent shapes"
 else
     bad "TOTAL should be 4 turns / 2270 tokens across both shapes (got: $OUT)"
@@ -106,7 +106,7 @@ fi
 # journal.jsonl sits beside the agent transcripts in every wf_*/ and is not
 # one. The fixture's journal carries 18M tokens, so counting it would be
 # unmissable.
-if printf '%s\n' "$OUT" | grep -q "9000000\|18000000"; then
+if grep -q "9000000\|18000000" <<<"$OUT"; then
     bad "journal.jsonl was scanned as a transcript"
 else
     ok "journal.jsonl beside the workflow transcripts is not scanned"
@@ -117,30 +117,30 @@ fi
 # perTurnEffort when present, and falls back to UNVERIFIED, never a guess,
 # when it is absent.
 FIELDS=$(run --repo /Users/fixture/repoA --ledger-fields)
-if printf '%s\n' "$FIELDS" | grep -q "^orchestrator_model	claude-sonnet-5\$"; then
+if grep -q "^orchestrator_model	claude-sonnet-5\$" <<<"$FIELDS"; then
     ok "--ledger-fields: orchestrator_model is the main transcript's model"
 else
     bad "unexpected orchestrator_model (got: $FIELDS)"
 fi
-if printf '%s\n' "$FIELDS" | grep -q "^orchestrator_effort	high\$"; then
+if grep -q "^orchestrator_effort	high\$" <<<"$FIELDS"; then
     ok "--ledger-fields: orchestrator_effort reads perTurnEffort when present"
 else
     bad "unexpected orchestrator_effort (got: $FIELDS)"
 fi
-if printf '%s\n' "$FIELDS" | grep -q "^orchestrator_turns	2\$" \
-    && printf '%s\n' "$FIELDS" | grep -q "^worker_turns	2\$"; then
+if grep -q "^orchestrator_turns	2\$" <<<"$FIELDS" \
+    && grep -q "^worker_turns	2\$" <<<"$FIELDS"; then
     ok "--ledger-fields: orchestrator/worker turns split by transcript position"
 else
     bad "unexpected orchestrator/worker turn split (got: $FIELDS)"
 fi
 
 FIELDS_B=$(run --project-slug=-Users-fixture-repoB --ledger-fields)
-if printf '%s\n' "$FIELDS_B" | grep -q "^orchestrator_effort	UNVERIFIED\$"; then
+if grep -q "^orchestrator_effort	UNVERIFIED\$" <<<"$FIELDS_B"; then
     ok "--ledger-fields: no perTurnEffort anywhere reads UNVERIFIED, not a guess"
 else
     bad "expected UNVERIFIED orchestrator_effort for repoB (got: $FIELDS_B)"
 fi
-if printf '%s\n' "$FIELDS_B" | grep -q "^worker_turns	0\$"; then
+if grep -q "^worker_turns	0\$" <<<"$FIELDS_B"; then
     ok "--ledger-fields: a session with no subagent transcripts reads 0 worker turns"
 else
     bad "expected 0 worker_turns for repoB (got: $FIELDS_B)"
@@ -151,7 +151,7 @@ fi
 # Captured, not run bare: without the fix this exits non-zero, and under
 # `set -e` that aborts the selftest instead of reporting one failure.
 OUT_U=$(run --repo /Users/fixture/repo_with_underscore --format tsv 2>&1) || true
-if printf '%s\n' "$OUT_U" | grep -q "^sess-3	claude-haiku-4-5-20251001	1	200"; then
+if grep -q "^sess-3	claude-haiku-4-5-20251001	1	200" <<<"$OUT_U"; then
     ok "--repo folds '_' to '-' and finds the underscored repo's session"
 else
     bad "--repo did not resolve a path containing '_' (got: $OUT_U)"
@@ -161,7 +161,7 @@ fi
 # sess-4 holds a turn with only ephemeral_1h_input_tokens (1M tokens, sonnet:
 # 2x input = $4.00) and a turn with only the flat field (1M, 1.25x = $2.50).
 OUT_C=$(run --project-slug=-Users-fixture-repoC --format tsv)
-if printf '%s\n' "$OUT_C" | grep -q "^sess-4	claude-sonnet-5	2	2000000	6.5000"; then
+if grep -q "^sess-4	claude-sonnet-5	2	2000000	6.5000" <<<"$OUT_C"; then
     ok "a 1h-only cache_creation breakdown prices at 2x, the flat field at 1.25x"
 else
     bad "expected sess-4 cost 6.5000 (4.00 1h + 2.50 flat) (got: $OUT_C)"

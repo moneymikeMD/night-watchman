@@ -57,9 +57,9 @@ if [ "$STATUS" -eq 0 ]; then
 else
     bad "a clean map should exit 0, got $STATUS (see $WORK/err)"
 fi
-if grep -A1 '== drift' "$WORK/out" | grep -q '(none)' \
-    && grep -A1 '== new' "$WORK/out" | grep -q '(none)' \
-    && grep -A1 '== vanished' "$WORK/out" | grep -q '(none)'; then
+if grep -q '(none)' < <(grep -A1 '== drift' "$WORK/out") \
+    && grep -q '(none)' < <(grep -A1 '== new' "$WORK/out") \
+    && grep -q '(none)' < <(grep -A1 '== vanished' "$WORK/out"); then
     ok "a clean map reports (none) in all three sections"
 else
     bad "a clean map should report (none) everywhere (see $WORK/out)"
@@ -104,7 +104,7 @@ rm "$SRC/scripts/dev/newcomer.sh"
 mv "$SRC/scripts/dev/skipped.sh" "$WORK/skipped.sh.bak"
 run_sweep
 if [ "$STATUS" -eq 1 ] && grep -q 'scripts/dev/skipped.sh' "$WORK/out" \
-    && grep -A2 '== vanished' "$WORK/out" | grep -q 'scripts/dev/skipped.sh'; then
+    && grep -q 'scripts/dev/skipped.sh' < <(grep -A2 '== vanished' "$WORK/out"); then
     ok "a map row whose source vanished is reported under 'vanished'"
 else
     bad "skipped.sh should appear under 'vanished' (status=$STATUS, see $WORK/out)"
@@ -112,7 +112,7 @@ fi
 
 # ---- test 6: while vanished, a '-' row is still never treated as drift
 # or a missing-local finding (it has no local counterpart to check).
-if grep -A2 '== drift' "$WORK/out" | grep -q 'skipped.sh'; then
+if grep -q 'skipped.sh' < <(grep -A2 '== drift' "$WORK/out"); then
     bad "a '-' (not-ported) row should never appear under drift"
 else
     ok "a '-' (not-ported) row is exempt from drift/missing-local checks"
@@ -177,7 +177,7 @@ if grep -q 'CLAUDE.md:2: scripts/other/orphan.sh' "$WORK/out9"; then
 else
     bad "expected 'CLAUDE.md:2: scripts/other/orphan.sh' under unmapped (see $WORK/out9)"
 fi
-if grep -A5 '== unmapped' "$WORK/out9" | grep -q 'mapped.sh$'; then
+if grep -q 'mapped.sh$' < <(grep -A5 '== unmapped' "$WORK/out9"); then
     bad "a mapped reference should never appear under unmapped"
 else
     ok "a mapped reference is not reported under unmapped"
@@ -272,12 +272,12 @@ if [ "$STATUS12" -eq 0 ]; then
 else
     bad "a dangling-only reference should still exit 0, got $STATUS12 (see $WORK/err12, $WORK/out12)"
 fi
-if grep -A3 '== dangling' "$WORK/out12" | grep -q 'README.md:1: scripts/x/y.sh'; then
+if grep -q 'README.md:1: scripts/x/y.sh' < <(grep -A3 '== dangling' "$WORK/out12"); then
     ok "the dangling section names the referencing file:line and path"
 else
     bad "expected 'README.md:1: scripts/x/y.sh' under dangling (see $WORK/out12)"
 fi
-if grep -A3 '== unmapped' "$WORK/out12" | grep -q 'scripts/x/y.sh'; then
+if grep -q 'scripts/x/y.sh' < <(grep -A3 '== unmapped' "$WORK/out12"); then
     bad "a dangling reference should never appear under unmapped"
 else
     ok "a dangling reference is not reported under unmapped"
@@ -316,19 +316,19 @@ if [ "$DVSTATUS" -eq 0 ]; then
 else
     bad "diverged: a marked differing pair should exit 0, got $DVSTATUS (see $WORK/dverr, $WORK/dvout)"
 fi
-if grep -A3 '== diverged' "$WORK/dvout" | grep -q 'scripts/dev/forked.sh.*NWM-129.*lines'; then
+if grep -q 'scripts/dev/forked.sh.*NWM-129.*lines' < <(grep -A3 '== diverged' "$WORK/dvout"); then
     ok "diverged: the section names the pair, its ticket and a diff line count"
 else
     bad "diverged: section missing the marked pair with its ticket (see $WORK/dvout)"
 fi
-if sed -n '/== drift/,/== diverged/p' "$WORK/dvout" | grep -q 'forked.sh'; then
+if grep -q 'forked.sh' < <(sed -n '/== drift/,/== diverged/p' "$WORK/dvout"); then
     bad "diverged: a marked pair must not also appear under drift"
 else
     ok "diverged: a marked pair is kept out of the drift section"
 fi
 
 # The property that makes marking work where deleting does not.
-if grep -A3 '== new' "$WORK/dvout" | grep -q 'forked.sh'; then
+if grep -q 'forked.sh' < <(grep -A3 '== new' "$WORK/dvout"); then
     bad "diverged: a marked row's source must stay mapped, never fall into 'new'"
 else
     ok "diverged: a marked row's source stays mapped and never falls into 'new'"
@@ -338,7 +338,7 @@ fi
 DELMAP="$WORK/dv-map-deleted.tsv"
 printf 'scripts/dev/agreed.sh\tscripts/dev/agreed.sh\n' >"$DELMAP"
 run_dv "$DELMAP"
-if grep -A3 '== new' "$WORK/dvout" | grep -q 'forked.sh' && [ "$DVSTATUS" -eq 1 ]; then
+if grep -q 'forked.sh' < <(grep -A3 '== new' "$WORK/dvout") && [ "$DVSTATUS" -eq 1 ]; then
     ok "diverged: deleting the row instead relocates the noise into 'new' and still exits 1"
 else
     bad "diverged: expected the deleted row's source under 'new' with exit 1, got $DVSTATUS (see $WORK/dvout)"
@@ -351,7 +351,7 @@ MISSMAP="$WORK/dv-map-missing.tsv"
     printf 'scripts/dev/agreed.sh\tscripts/dev/agreed.sh\n'
 } >"$MISSMAP"
 run_dv "$MISSMAP"
-if [ "$DVSTATUS" -eq 1 ] && sed -n '/== drift/,/== diverged/p' "$WORK/dvout" | grep -q 'local file missing'; then
+if [ "$DVSTATUS" -eq 1 ] && grep -q 'local file missing' < <(sed -n '/== drift/,/== diverged/p' "$WORK/dvout"); then
     ok "diverged: a marked pair whose local file is MISSING is still drift, exit 1"
 else
     bad "diverged: a missing local file under a marker should stay drift with exit 1, got $DVSTATUS (see $WORK/dvout)"
@@ -369,7 +369,7 @@ if [ "$DVSTATUS" -eq 0 ]; then
 else
     bad "diverged: a stale marker should leave exit 0, got $DVSTATUS (see $WORK/dvout)"
 fi
-if grep -A3 '== diverged' "$WORK/dvout" | grep -q 'marker may be stale'; then
+if grep -q 'marker may be stale' < <(grep -A3 '== diverged' "$WORK/dvout"); then
     ok "diverged: an identical marked pair is flagged as a possibly stale marker"
 else
     bad "diverged: an identical marked pair should be flagged stale (see $WORK/dvout)"
