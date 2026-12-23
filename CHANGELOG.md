@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [2.8.2](https://github.com/moneymikeMD/night-watchman/compare/v2.8.1...v2.8.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **scripts:** stop grep -q from racing its writer under pipefail ([#197](https://github.com/moneymikeMD/night-watchman/issues/197)) ([5dcc2bb](https://github.com/moneymikeMD/night-watchman/commit/5dcc2bbd8aaa1eac509b280cfb844e7f61504b89))
+* **templates:** delegate on payoff, and keep capability knowledge in scripts or skills ([#196](https://github.com/moneymikeMD/night-watchman/issues/196)) ([8b91122](https://github.com/moneymikeMD/night-watchman/commit/8b91122ea4b9590aa19205a9e0ef9fc9d9c29682))
+
 ## [2.8.1](https://github.com/moneymikeMD/night-watchman/compare/v2.8.0...v2.8.1) (2026-11-26)
 
 
