@@ -178,36 +178,16 @@ jobs:
           allow: .agent-skill-lint.json
 
   notify-failure:
-    needs: [selftests, selftests-macos, comment-lint, no-personal-paths, skill-routing, docs-site, agent-skill-lint]
+    # Pull requests only. release-please.yml posts a failure on main: this job
+    # is skipped when GitHub cancels a job that never got a runner.
+    needs: [selftests, comment-lint, no-personal-paths, skill-routing, docs-site, agent-skill-lint]
     if: >-
-      always() && (
-        (github.event_name == 'push' &&
-          (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))) ||
-        (contains(needs.*.result, 'failure') &&
-          github.event.pull_request.head.repo.full_name == github.repository))
+      always() && contains(needs.*.result, 'failure') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       BUZZ_URL: ${{ secrets.BUZZ_CI_HOOK_URL }}
     steps:
-      - name: describe the run
-        id: what
-        if: env.BUZZ_URL != ''
-        env:
-          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
-          REF_NAME: ${{ github.head_ref || github.ref_name }}
-          MACOS: ${{ needs.selftests-macos.result }}
-        run: |
-          set -euo pipefail
-          subject="${HEAD_MESSAGE%%$'\n'*}"
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            msg="$GITHUB_WORKFLOW failed on $REF_NAME: $subject"
-            [ "$MACOS" != cancelled ] || msg="$msg (macOS selftests cancelled, so not run; releases are held: rerun the job)"
-            [ "$MACOS" != failure ] || msg="$msg (macOS selftests failed; releases are held)"
-          else
-            msg="$GITHUB_WORKFLOW failed on PR branch $REF_NAME"
-          fi
-          echo "message=$msg" >> "$GITHUB_OUTPUT"
-
       - name: notify
         if: env.BUZZ_URL != ''
         uses: moneymikeMD/ai-toolkit/actions/notify-buzz@v1
@@ -216,4 +196,4 @@ jobs:
           secret: ${{ secrets.BUZZ_CI_HOOK_SECRET }}
           status: failed
           title: ${{ github.repository }} CI failed
-          message: ${{ steps.what.outputs.message }}
+          message: CI failed on PR branch ${{ github.head_ref }}
