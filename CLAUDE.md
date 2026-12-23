@@ -71,7 +71,7 @@ two-parent commits (`NWM-167: merge branch 'nwm-167' into main`) sit directly al
 one means a squash through the UI or `pr-land.sh`. Verify with `git log --format='%h %p' -1 <sha>` rather than reading the ruleset and assuming it was enforced — a bypass actor makes a ruleset an
 intent, not an outcome.
 
-The ruleset requires no approving review (owner decision 2026-10-01): an owner-authored PR could never satisfy one, because GitHub blocks self-approval. A PR merges once the four required checks are
+The ruleset requires no approving review (owner decision 2026-10-01): an owner-authored PR could never satisfy one, because GitHub blocks self-approval. A PR merges once the required checks are
 green, and only accounts with write access can merge. `CODEOWNERS` (`* @moneymikeMD`, with `.github/workflows/`, `docs/preview/website/package.json` and `docs/preview/website/bun.lock` unowned) still
 auto-requests the owner's review on every PR.
 
@@ -102,6 +102,7 @@ The other six jobs run on Ubuntu:
 - **docs-site** — frozen `bun install` + `astro build` for `docs/preview/website`, catching a desynced lockfile before the real deploy does.
 - **agent-skill-lint** — ai-toolkit's `actions/agent-skill-lint@v1` over `agents/` and `skills/` (its rules are in that action's header). Agents kept whole are named, each with its reason,
   in `.agent-skill-lint.json`.
+- **notify-failure** — runs only when one of the jobs above failed, and posts the failure to Buzz.
 
 Only `selftests`, `docs-site` and `comment-lint` are in `protect_main-2`'s required-status-checks list; the other three run on every push and PR but aren't ruleset-required (they still gate a PR
 merged through the UI, since GitHub blocks on any check the PR shows as failing, required or not — they just don't independently block a bypassed push).
@@ -127,8 +128,8 @@ reaches a network, site, or credential — the reason they can run on a public r
 
 ## Handoffs
 
-`docs/handoffs/` holds at most one dated note, read once at the next session start and then moved to `docs/handoffs/archive/`. A handoff is a pointer to tickets and `docs/decisions.d/`, not a
-substitute for either; `skills/handoff-docs/` says what goes in one.
+Handoff notes are kept outside this public repo, in the owner's workspace, and never go in a commit or PR here. A handoff is a pointer to tickets and `docs/decisions.d/`, not a substitute for either;
+`skills/handoff-docs/` says what goes in one. `docs/handoffs/` is empty on purpose.
 
 ## Writing this file
 
