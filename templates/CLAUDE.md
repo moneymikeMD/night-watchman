@@ -4,16 +4,14 @@ tiers — to what your project actually has defined. Delete this comment once yo
 
 # CLAUDE.md rule templates
 
-## The main model orchestrates; subagents do the work
+## When to delegate to a subagent
 
-When the main-thread model is the most expensive model available in the session, its job is to read context, decide what to do, sequence it, judge the results, and talk to the user — not to do the
-work itself. The default for any task that a defined agent can take is to delegate it off the main thread to that agent, because the agent already pins the cheapest model suited to the work (a cheap
-model for read-only triage, a mid-tier model for edits and scripts, the most capable model only where review judgement actually matters).
+Each subagent re-establishes context, re-explores and reports back, so delegate when the payoff clearly exceeds that overhead: sizeable, independent pieces that can run in parallel, or long noisy work
+that a defined agent already pins a cheaper model for. Work directly when a handful of tool calls would finish it. Brief a subagent precisely the first time, and do not redo its work after it reports.
 
-**Novel work becomes a capability, and a script beats a skill.** If the main model ends up doing something inline because no existing script, agent, or skill could take it, that is a gap, not an
-exception. Before the task is called done, author the missing piece so the next occurrence is delegable — in this order of preference: a script, then an agent, then a skill. A script fired by a cheap
-model costs a fraction of any model reasoning through the same steps from a skill, every time it runs, and its behavior is fixed and reviewable once. See the `capability-ladder` skill for the full
-reasoning behind this ordering.
+**Novel work becomes a capability.** If the main model does something inline because no existing script, skill or agent could take it, author the missing piece before the task is called done. Keep the
+knowledge in a script when every run does the same thing, otherwise in a skill, and never in an agent body, which only that agent reads. Where it then runs (the session, a fork or a named agent) is a
+separate question; the `capability-ladder` skill answers both.
 
 ## Named agents take the recurring follow-ups
 
