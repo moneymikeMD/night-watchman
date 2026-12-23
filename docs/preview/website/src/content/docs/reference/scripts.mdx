@@ -148,6 +148,17 @@ Usage:
   parity-sweep.sh --help
 ```
 
+### scripts/push-guard.sh
+
+push-guard.sh — on a Mac, refuse to push script changes the
+selftests have not passed on here.
+
+```text
+Usage:
+  push-guard.sh --install | --uninstall | --status
+  push-guard.sh REMOTE URL   <the ref lines git writes to a pre-push hook
+```
+
 ### scripts/required-checks.sh
 
 required-checks.sh — discover the checks that actually block a merge into
@@ -159,6 +170,16 @@ Usage: required-checks.sh [--list] [--source auto|ruleset|ci]
                           [--repo-root DIR] [--ci-file PATH]
                           [--only CONTEXT] [--skip CONTEXT]
                           [--allow-run-steps]
+```
+
+### scripts/run-selftests.py
+
+run-selftests.py — run every *selftest*.sh in the repo, several at a time.
+
+```text
+Usage:
+  run-selftests.py [-j N] [--timeout SECONDS] [--root DIR] [-v] [--list]
+                   [SUITE...]
 ```
 
 ### scripts/waves.py

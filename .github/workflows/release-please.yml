@@ -1,23 +1,59 @@
 name: release-please
 
+# Runs when CI on main has passed, macOS selftests included, so a release PR
+# and a release both wait for that run. Rerunning a failed CI run starts this.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
   pull-requests: write
 
+concurrency:
+  group: release-please
+
 jobs:
   release-please:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     env:
       BUZZ_URL: ${{ secrets.BUZZ_RELEASES_HOOK_URL }}
     steps:
+      # A later merge can pass CI while the release commit itself has not, so a
+      # release is tagged only after the run on its own commit succeeded.
+      - name: did CI pass on the merged release commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha="$(gh pr list --state merged --label 'autorelease: pending' --limit 1 \
+                   --json mergeCommit --jq '.[].mergeCommit.oid')"
+          skip=true
+          if [ -n "$sha" ]; then
+            ci="$(gh run list --workflow ci.yml --event push --commit "$sha" --limit 1 \
+                    --json conclusion --jq '.[].conclusion')"
+            if [ "$ci" = success ]; then
+              skip=false
+            else
+              echo "::warning::release held: CI on $sha is '${ci:-not finished}', not success"
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
       - id: rp
         uses: googleapis/release-please-action@v5
         with:
+          skip-github-release: ${{ steps.gate.outputs.skip }}
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
